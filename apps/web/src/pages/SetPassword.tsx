@@ -34,7 +34,7 @@ export function SetPassword({ onDone, onCancel }: { onDone: () => void; onCancel
   }
 
   return (
-    <Center minH="100vh" bg="gray.50" px={4}>
+    <Center minH="100vh" bg="#F3F6FD" px={4}>
       <Card.Root w="full" maxW="sm">
         <Card.Body>
           {saved ? (

@@ -1,6 +1,7 @@
 import { Box, Button, Center, Container, Flex, Heading, Spinner, Tabs, Text } from '@chakra-ui/react';
 import type { Session } from '@supabase/supabase-js';
 import { useEffect, useState } from 'react';
+import { Logo } from './components/Logo';
 import { Login } from './pages/Login';
 import { Matches } from './pages/Matches';
 import { Notifications } from './pages/Notifications';
@@ -55,10 +56,12 @@ export function App() {
   const userId = session.user.id;
 
   return (
-    <Box minH="100vh" bg="gray.50">
+    <Box minH="100vh" bg="#F3F6FD">
       <Container maxW="4xl" py={{ base: 4, md: 8 }} px={4}>
         <Flex justify="space-between" align="center" mb={4} gap={2} wrap="wrap">
-          <Heading size="2xl">🏠 huurradar</Heading>
+          <Heading as="h1" size="2xl">
+            <Logo size={34} />
+          </Heading>
           <Flex align="center" gap={3}>
             <Text fontSize="sm" color="fg.muted">
               {session.user.email}

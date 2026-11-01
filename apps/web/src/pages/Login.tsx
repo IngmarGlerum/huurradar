@@ -1,5 +1,6 @@
 import { Alert, Box, Button, Card, Center, Field, Flex, Heading, Input, Stack, Text } from '@chakra-ui/react';
 import { useState, type FormEvent } from 'react';
+import { Logo } from '../components/Logo';
 import { supabase } from '../supabase';
 
 type Mode = 'password' | 'link' | 'signup' | 'reset';
@@ -93,11 +94,13 @@ export function Login() {
   }
 
   return (
-    <Center minH="100vh" bg="gray.50" px={4}>
+    <Center minH="100vh" bg="#F3F6FD" px={4}>
       <Card.Root w="full" maxW="sm">
         <Card.Body>
           <Stack gap={4} as="form" onSubmit={submit}>
-            <Heading size="xl">🏠 huurradar</Heading>
+            <Heading as="h1" size="xl" textAlign="center" py={2}>
+              <Logo size={40} />
+            </Heading>
             {mode === 'signup' && (
               <Text color="fg.muted">Maak een account aan met de uitnodigingscode die je hebt gekregen.</Text>
             )}
