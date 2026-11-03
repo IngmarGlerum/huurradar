@@ -38,6 +38,7 @@ export function parseVanderLinden(html: string): NormalizedListing[] {
     const area = toNumber(card.find('.kiko-square-footage').parent().text().match(/([\d.,]+)\s*m²/)?.[1]);
     const bedrooms = Number(card.find('.kiko-bedroom').parent().text().trim());
     const energy = card.find('.energielabel').first().text().trim();
+    const img = card.find('img').first().attr('src');
 
     items.push({
       external_id: id,
@@ -63,6 +64,7 @@ export function parseVanderLinden(html: string): NormalizedListing[] {
       lng: null,
       published_at: null,
       deadline_at: null,
+      images: img ? [new URL(img, BASE).toString()] : [],
       raw: { text: text.trim(), status },
     });
   });

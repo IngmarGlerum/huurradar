@@ -49,6 +49,7 @@ export function parseMvgmPage(html: string): { cards: MvgmCard[]; lastPage: numb
     const area = toNumber(facts.match(/([\d.,]+)\s*m\s*2/)?.[1]);
     const bedrooms = Number(facts.match(/(\d+)\s+slaapkamer/)?.[1]);
     // Status staat in het label met het gekleurde bolletje; andere labels zijn extra's ("met berging", "55+").
+    const img = card.find('img').attr('src');
     const status = card.find('.badges .badge').filter((_, b) => $(b).find('.status-dot').length > 0).first().text().replace(/\s+/g, ' ').trim();
     const extras = card
       .find('.badges .badge')
@@ -84,6 +85,7 @@ export function parseMvgmPage(html: string): { cards: MvgmCard[]; lastPage: numb
         lng: null,
         published_at: null,
         deadline_at: null,
+        images: img ? [new URL(img, 'https://ikwilhuren.nu').toString()] : [],
         raw: { title, place, facts: facts.trim(), status },
       },
     });
@@ -91,6 +93,12 @@ export function parseMvgmPage(html: string): { cards: MvgmCard[]; lastPage: numb
 
   const pages = [...html.matchAll(/[?&]page=(\d+)/g)].map((m) => Number(m[1]));
   return { cards, lastPage: pages.length ? Math.max(...pages) : 1 };
+}
+
+// Detailpagina: de fotocollage laadt de grote versies via data-src (1600 px breed).
+export function parseMvgmImages(html: string): string[] {
+  const urls = [...html.matchAll(/data-src="(\/media\/[0-9a-f]{2}\/[0-9a-f]{32}\/[^"]+)"/g)].map((m) => m[1]!);
+  return [...new Set(urls)].map((u) => new URL(u, BASE).toString());
 }
 
 // Alleen woningen met de status "Te huur" tellen als beschikbaar.
@@ -127,6 +135,11 @@ export function createMvgmSource(fetchImpl: typeof fetch = fetch, now: () => num
     id: 'mvgm',
     name: 'MVGM',
     nextDelay: daytimeNextDelay,
+    async fetchImages(url) {
+      const res = await fetchImpl(url, { headers: HTML_HEADERS, signal: AbortSignal.timeout(30_000) });
+      if (!res.ok) throw new Error(`MVGM: detailpagina HTTP ${res.status}`);
+      return parseMvgmImages(await res.text());
+    },
     async fetchAll(): Promise<FetchResult> {
       if (now() - lastFullSweep > FULL_SWEEP_MS) return fullSweep();
 

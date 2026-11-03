@@ -36,6 +36,7 @@ const publicatieSchema = z.object({
   PublicatieLabel: z.string(),
   ContractVorm: z.string(),
   IsCluster: z.boolean(),
+  Foto_Locatie: z.string(),
   EenheidSoort: z.string(),
   Adres: z.object({
     Straatnaam: z.string(),
@@ -129,6 +130,7 @@ export function normalizePublicatie(p: Publicatie, raw: unknown): NormalizedList
     lng: orNull(p.IsCluster ? c.Lengtegraad : e.Lengtegraad),
     published_at: p.PublicatieDatum,
     deadline_at: p.EinddatumTijd,
+    images: p.Foto_Locatie ? [p.Foto_Locatie] : [],
     raw,
   };
 }

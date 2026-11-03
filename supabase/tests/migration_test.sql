@@ -204,4 +204,21 @@ do $$ begin
           where l.external_id = 'n2' and m.notified_at is null) > 0, 'tweede ronde: wel melding';
 end $$;
 
+-- ───── Foto's ─────
+select ingest_listings('nieuw', '[{"external_id":"n1","url":"x","city":"Amsterdam","rent_net":900,"area_m2":60,"images":["https://a/1.jpg"]}]'::jsonb, 'f3', false, now());
+do $$
+declare lid bigint;
+begin
+  select id into lid from listings where external_id = 'n1';
+  assert (select images from listings where id = lid) = '{https://a/1.jpg}', 'overzichtsfoto opgeslagen';
+  assert exists (select from listings_needing_images('nieuw', 10) where id = lid), 'galerij nog op te halen';
+  perform set_listing_images(lid, '{https://a/1.jpg,https://a/2.jpg}');
+  assert not exists (select from listings_needing_images('nieuw', 10) where id = lid), 'galerij opgehaald';
+end $$;
+-- Volgende ronde met alleen de overzichtsfoto: de galerij blijft staan.
+select ingest_listings('nieuw', '[{"external_id":"n1","url":"x","city":"Amsterdam","rent_net":900,"area_m2":60,"images":["https://a/1.jpg"]}]'::jsonb, 'f4', false, now());
+do $$ begin
+  assert (select cardinality(images) from listings where external_id = 'n1') = 2, 'galerij niet overschreven';
+end $$;
+
 select 'ALLE TESTS GESLAAGD' as resultaat;

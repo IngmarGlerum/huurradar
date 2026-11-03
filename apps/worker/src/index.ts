@@ -6,7 +6,7 @@ import { runBot } from './notify/bot.js';
 import { sendWhatsApp } from './notify/callmebot.js';
 import { createNotifier } from './notify/notifier.js';
 import { createTelegram } from './notify/telegram.js';
-import { runSource, type Alert } from './runner.js';
+import { enrichImages, runSource, type Alert } from './runner.js';
 import { createDakSource } from './sources/dak.js';
 import { createMvgmSource } from './sources/mvgm.js';
 import { createVanderLindenSource } from './sources/vanderlinden.js';
@@ -64,6 +64,7 @@ async function loop(source: Source) {
   const tick = async () => {
     await runSource(source, db, alert, lastFp);
     await flushNotifications();
+    await enrichImages(source, db).catch((e) => log.warn('foto\'s bijwerken mislukt', { source: source.id, error: errorMessage(e) }));
     await heartbeat();
     if (stopping) return;
     const delay = source.nextDelay(new Date());

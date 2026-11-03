@@ -25,6 +25,8 @@ export interface Db {
   releaseNotifications(matchIds: number[], error: string): Promise<void>;
   linkTelegram(code: string, chatId: number): Promise<boolean>;
   setMatchStatusByChat(chatId: number, listingId: number, status: string): Promise<number>;
+  listingsNeedingImages(sourceId: string, limit: number): Promise<{ id: number; url: string }[]>;
+  setListingImages(id: number, images: string[]): Promise<void>;
 }
 
 export function createDb(url: string, secretKey: string): Db {
@@ -67,5 +69,10 @@ export function createDb(url: string, secretKey: string): Db {
     linkTelegram: (code, chatId) => rpc<boolean>('link_telegram', { p_code: code, p_chat_id: chatId }),
     setMatchStatusByChat: (chatId, listingId, status) =>
       rpc<number>('set_match_status_by_chat', { p_chat_id: chatId, p_listing_id: listingId, p_status: status }),
+    listingsNeedingImages: (sourceId, limit) =>
+      rpc<{ id: number; url: string }[]>('listings_needing_images', { p_source: sourceId, p_limit: limit }),
+    setListingImages: async (id, images) => {
+      await rpc('set_listing_images', { p_id: id, p_images: images });
+    },
   };
 }

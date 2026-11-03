@@ -3,7 +3,7 @@ import type { ClaimedNotification, Db } from '../src/db.js';
 import { createNotifier } from '../src/notify/notifier.js';
 import { formatMessage, formatTelegram } from '../src/notify/format.js';
 import { handleUpdate } from '../src/notify/bot.js';
-import { runSource } from '../src/runner.js';
+import { enrichImages, runSource } from '../src/runner.js';
 import { SourceChangedError, type NormalizedListing, type Source } from '../src/types.js';
 
 const listing = (id: string, extra: Partial<NormalizedListing> = {}): NormalizedListing => ({
@@ -26,6 +26,7 @@ const listing = (id: string, extra: Partial<NormalizedListing> = {}): Normalized
   label: 'Middenhuur',
   contract_type: 'Onbepaalde tijd contract',
   target_group: 'Gezin',
+  images: [],
   lat: null,
   lng: null,
   published_at: '2026-10-20T22:01:00Z',
@@ -43,6 +44,8 @@ function fakeDb(overrides: Partial<Db> = {}): Db {
     releaseNotifications: vi.fn(async () => {}),
     linkTelegram: vi.fn(async () => true),
     setMatchStatusByChat: vi.fn(async () => 1),
+    listingsNeedingImages: vi.fn(async () => []),
+    setListingImages: vi.fn(async () => {}),
     ...overrides,
   };
 }
@@ -210,6 +213,29 @@ describe('telegram-bot', () => {
     const db = fakeDb();
     await handleUpdate({ update_id: 3, callback_query: { id: 'cb', data: 'delete:10', message: { chat: { id: 7 }, message_id: 1 } } }, t, db);
     expect(db.setMatchStatusByChat).not.toHaveBeenCalled();
+  });
+});
+
+describe('enrichImages', () => {
+  it('haalt galerijen op en markeert mislukte als opgehaald', async () => {
+    const db = fakeDb({ listingsNeedingImages: vi.fn(async () => [{ id: 1, url: 'a' }, { id: 2, url: 'b' }]) });
+    const fetchImages = vi.fn(async (url: string) => {
+      if (url === 'b') throw new Error('HTTP 404');
+      return ['https://x/1.jpg', 'https://x/2.jpg'];
+    });
+    vi.useFakeTimers();
+    const done = enrichImages({ ...source(async () => ({ items: [], complete: true })), fetchImages }, db);
+    await vi.runAllTimersAsync();
+    await done;
+    vi.useRealTimers();
+    expect(db.setListingImages).toHaveBeenCalledWith(1, ['https://x/1.jpg', 'https://x/2.jpg']);
+    expect(db.setListingImages).toHaveBeenCalledWith(2, []);
+  });
+
+  it('doet niets bij een bron zonder detailfoto\'s', async () => {
+    const db = fakeDb();
+    await enrichImages(source(async () => ({ items: [], complete: true })), db);
+    expect(db.listingsNeedingImages).not.toHaveBeenCalled();
   });
 });
 

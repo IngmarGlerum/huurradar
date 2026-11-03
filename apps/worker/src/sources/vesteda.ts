@@ -3,7 +3,7 @@
 
 import { z } from 'zod';
 import type { FetchResult, NormalizedListing, Source } from '../types.js';
-import { daytimeNextDelay, HEADERS } from './common.js';
+import { daytimeNextDelay, HEADERS, HTML_HEADERS } from './common.js';
 
 const BASE = 'https://www.vesteda.com';
 const SEARCH_URL = `${BASE}/api/units/search/facet`;
@@ -41,6 +41,7 @@ const objectSchema = z.object({
   longitude: z.number().nullable(),
   status: z.number(),
   url: z.string(),
+  imageBig: z.string().nullable(),
   onlyMiddleRent: z.boolean(),
   onlySixtyFivePlus: z.boolean(),
   entitysubtypelabel: z.string().nullable(),
@@ -79,6 +80,7 @@ export function normalizeVesteda(o: VestedaObject, raw: unknown): NormalizedList
     lng: o.longitude,
     published_at: null,
     deadline_at: null,
+    images: o.imageBig ? [o.imageBig] : [],
     raw,
   };
 }
@@ -93,11 +95,28 @@ export function parseVesteda(json: unknown): NormalizedListing[] {
     .map(({ o, raw }) => normalizeVesteda(o, raw));
 }
 
+// Detailpagina: elke foto staat er in meerdere formaten; we nemen de 1080×720-variant (met handtekening).
+export function parseVestedaImages(html: string): string[] {
+  const seen = new Set<string>();
+  const images: string[] = [];
+  for (const m of html.matchAll(/(https:\/\/[^"' ]+\/media\/[0-9a-f]{2}\/([0-9a-f]{32})\/o\/[^"'? ]+\?rmode=pad&(?:amp;)?width=1080&(?:amp;)?height=720[^"' ]*)/g)) {
+    if (seen.has(m[2]!)) continue;
+    seen.add(m[2]!);
+    images.push(m[1]!.replace(/&amp;/g, '&'));
+  }
+  return images;
+}
+
 export function createVestedaSource(fetchImpl: typeof fetch = fetch): Source {
   return {
     id: 'vesteda',
     name: 'Vesteda',
     nextDelay: daytimeNextDelay,
+    async fetchImages(url) {
+      const res = await fetchImpl(url, { headers: HTML_HEADERS, signal: AbortSignal.timeout(30_000) });
+      if (!res.ok) throw new Error(`Vesteda: detailpagina HTTP ${res.status}`);
+      return parseVestedaImages(await res.text());
+    },
     async fetchAll(): Promise<FetchResult> {
       const res = await fetchImpl(SEARCH_URL, {
         method: 'POST',

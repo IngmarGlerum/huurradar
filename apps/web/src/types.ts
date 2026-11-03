@@ -26,6 +26,7 @@ export interface Listing {
   published_at: string | null;
   deadline_at: string | null;
   status: ListingStatus;
+  images: string[];
   first_seen_at: string;
   status_changed_at: string;
 }

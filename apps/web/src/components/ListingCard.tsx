@@ -1,5 +1,6 @@
 import { Badge, Box, Button, Card, Flex, HStack, Link, Stack, Text, Wrap } from '@chakra-ui/react';
 import { address, formatDateTime, formatEuro, formatRelative } from '../format';
+import { Gallery } from './Gallery';
 import type { Listing, UserStatus } from '../types';
 
 interface Props {
@@ -32,8 +33,11 @@ export function ListingCard({ listing: l, userStatus, onStatus }: Props) {
       borderWidth={available ? '1px' : '2px'}
       borderColor={available ? (isNew ? 'blue.300' : 'border') : 'red.500'}
       bg={available ? 'bg' : 'red.50'}
+      flexDirection={{ base: 'column', md: 'row' }}
+      overflow="hidden"
     >
-      <Card.Body gap={3} p={4}>
+      <Gallery images={l.images ?? []} title={address(l)} />
+      <Card.Body gap={3} p={4} minW={0}>
         {!available && (
           <Flex justify="space-between" align="center" gap={2} wrap="wrap">
             <Text color="red.600" fontWeight="semibold" fontSize="sm">

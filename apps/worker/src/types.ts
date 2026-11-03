@@ -23,6 +23,8 @@ export interface NormalizedListing {
   lng: number | null;
   published_at: string | null;
   deadline_at: string | null;
+  // Foto-URL's; uit het overzicht meestal één, na fetchImages de hele galerij.
+  images: string[];
   raw: unknown;
 }
 
@@ -38,6 +40,8 @@ export interface Source {
   fetchAll(): Promise<FetchResult>;
   // Milliseconden tot de volgende run, gegeven het huidige tijdstip.
   nextDelay(now: Date): number;
+  // Optioneel: alle foto's van de detailpagina van een woning.
+  fetchImages?(url: string): Promise<string[]>;
 }
 
 // Fout die betekent dat de adapter moet worden bijgewerkt (niet tijdelijk).

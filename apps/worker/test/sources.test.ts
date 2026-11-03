@@ -2,8 +2,8 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import vestedaFixture from './fixtures/vesteda-search.json' with { type: 'json' };
 import { daytimeNextDelay, splitAddress } from '../src/sources/common.js';
-import { createMvgmSource, parseMvgmPage } from '../src/sources/mvgm.js';
-import { parseVesteda } from '../src/sources/vesteda.js';
+import { createMvgmSource, parseMvgmImages, parseMvgmPage } from '../src/sources/mvgm.js';
+import { parseVesteda, parseVestedaImages } from '../src/sources/vesteda.js';
 
 const mvgmHtml = readFileSync(new URL('./fixtures/mvgm-aanbod.html', import.meta.url), 'utf8');
 
@@ -93,7 +93,7 @@ describe('common', () => {
 
 import vbtFixture from './fixtures/vbt-search.json' with { type: 'json' };
 import { parseVanderLinden } from '../src/sources/vanderlinden.js';
-import { parseVbt } from '../src/sources/vbt.js';
+import { parseVbt, parseVbtImages } from '../src/sources/vbt.js';
 
 describe('Van der Linden', () => {
   const html = readFileSync(new URL('./fixtures/vanderlinden-aanbod.html', import.meta.url), 'utf8');
@@ -133,5 +133,40 @@ describe('VB&T', () => {
 
   it('weigert een lege lijst', () => {
     expect(() => parseVbt({ houses: [] })).toThrow(/lege lijst/);
+  });
+});
+
+describe('foto\'s', () => {
+  const fixture = (name: string) => readFileSync(new URL(`./fixtures/${name}`, import.meta.url), 'utf8');
+
+  it('neemt de overzichtsfoto mee bij elke bron', () => {
+    expect(parseVesteda(vestedaFixture)[0]!.images[0]).toMatch(/^https:\/\/vst-web/);
+    expect(parseMvgmPage(mvgmHtml).cards[0]!.listing.images[0]).toMatch(/^https:\/\/[a-d]\.static\.nbo\.nl\/media\//);
+    expect(parseVanderLinden(fixture('vanderlinden-aanbod.html'))[0]!.images[0]).toMatch(
+      /^https:\/\/www\.vanderlinden\.nl\/media_huur\//,
+    );
+    const vbt = parseVbt(vbtFixture).find((i) => i.images.length)!;
+    expect(vbt.images[0]).toMatch(/^https:\/\/vbtverhuurmakelaars\.nl\/images\/[0-9a-f]{6}-w900-/);
+  });
+
+  it('leest de galerij van een echte Vesteda-detailpagina', () => {
+    const images = parseVestedaImages(fixture('vesteda-detail.html'));
+    expect(images.length).toBeGreaterThan(10);
+    expect(new Set(images).size).toBe(images.length);
+    expect(images[0]).toContain('width=1080');
+    expect(images[0]).not.toContain('&amp;');
+  });
+
+  it('leest de galerij van een echte MVGM-detailpagina', () => {
+    const images = parseMvgmImages(fixture('mvgm-detail.html'));
+    expect(images.length).toBeGreaterThan(5);
+    expect(images.every((u) => u.startsWith('https://ikwilhuren.nu/media/'))).toBe(true);
+  });
+
+  it('leest de galerij van een echte VB&T-detailpagina, op volgorde', () => {
+    const images = parseVbtImages(fixture('vbt-detail.html'));
+    expect(images).toHaveLength(6);
+    expect(images[0]).toMatch(/\/0_ottho-heldringstraat-3$/);
+    expect(images[5]).toMatch(/\/5_ottho-heldringstraat-3$/);
   });
 });
