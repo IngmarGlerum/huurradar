@@ -43,7 +43,7 @@ export function createNotifier(db: Db, opts: { dryRun: boolean; senders?: Partia
       const send = senders.telegram;
       for (const [i, n] of list.entries()) {
         if (i > 0 && !opts.dryRun) await sleep(TELEGRAM_PAUSE_MS);
-        const html = formatTelegram(n.listing);
+        const html = formatTelegram(n.listing, n.dak_reactions);
         if (opts.dryRun) {
           log.info('DRY_RUN: melding niet verstuurd', { user: n.user_id, channel: 'telegram', matches: [n.match_id], text: html });
           continue;

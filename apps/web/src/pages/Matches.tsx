@@ -1,6 +1,8 @@
 import { Alert, Button, Center, Flex, Spinner, Stack, Text } from '@chakra-ui/react';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { DakReactionsSummary } from '../components/DakReactionsSummary';
 import { ListingCard } from '../components/ListingCard';
+import { countDakReactions, dakLimitWarning } from '../dak';
 import { supabase } from '../supabase';
 import type { Listing, MatchRow, UserStatus } from '../types';
 
@@ -85,6 +87,8 @@ export function Matches({ userId }: { userId: string }) {
   }, [load, userId]);
 
   const items = useMemo(() => group(rows ?? []), [rows]);
+  const dakReactions = useMemo(() => countDakReactions(items), [items]);
+  const hasDak = items.some((i) => i.listing.source_id === 'dak');
   const visible = items.filter((i) =>
     filter === 'all' ? true : filter === 'reacted' ? i.userStatus === 'reacted' : i.userStatus !== 'reacted',
   );
@@ -118,6 +122,7 @@ export function Matches({ userId }: { userId: string }) {
 
   return (
     <Stack gap={4}>
+      {hasDak && <DakReactionsSummary reactions={dakReactions} />}
       {error && (
         <Alert.Root status="error">
           <Alert.Indicator />
@@ -154,6 +159,7 @@ export function Matches({ userId }: { userId: string }) {
             key={item.listing.id}
             listing={item.listing}
             userStatus={item.userStatus}
+            dakWarning={dakLimitWarning(item.listing, item.userStatus, dakReactions)}
             onStatus={(s) => void setStatus(item, s)}
           />
         ))

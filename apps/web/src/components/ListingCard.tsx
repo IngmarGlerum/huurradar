@@ -7,6 +7,8 @@ interface Props {
   listing: Listing;
   userStatus: UserStatus;
   onStatus: (status: UserStatus) => void;
+  // Waarschuwing als je op DAK al aan je maximum aantal reacties voor deze soort zit.
+  dakWarning?: string | null;
 }
 
 const SOURCE_NAMES: Record<string, string> = {
@@ -22,7 +24,7 @@ const UNAVAILABLE_TEXT: Record<Exclude<Listing['status'], 'active'>, string> = {
   offline: 'Niet meer beschikbaar · staat niet meer online',
 };
 
-export function ListingCard({ listing: l, userStatus, onStatus }: Props) {
+export function ListingCard({ listing: l, userStatus, onStatus, dakWarning }: Props) {
   const available = l.status === 'active';
   const isNew = userStatus === 'new';
 
@@ -110,6 +112,12 @@ export function ListingCard({ listing: l, userStatus, onStatus }: Props) {
             </Text>
           )}
         </Stack>
+
+        {dakWarning && (
+          <Text fontSize="sm" color="orange.800" bg="orange.50" borderRadius="md" px={3} py={2}>
+            ⚠️ {dakWarning}
+          </Text>
+        )}
 
         <Flex gap={2} wrap="wrap">
           <Button asChild size="sm" colorPalette="blue" disabled={!available}>

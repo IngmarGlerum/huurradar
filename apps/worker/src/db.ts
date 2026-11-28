@@ -15,6 +15,8 @@ export interface ClaimedNotification {
   whatsapp_phone: string | null;
   callmebot_apikey: string | null;
   listing: NormalizedListing & { id: number };
+  // Alleen bij DAK-woningen: actuele reacties van de gebruiker per aanbodmodel.
+  dak_reactions: Record<string, number> | null;
 }
 
 export interface Db {

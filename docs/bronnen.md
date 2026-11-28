@@ -45,6 +45,12 @@ X-CSRFToken: T6C+9iB49TLra4jEsMeSckDMNhQ=     (vaste anonieme OutSystems-waarde)
 | `IsCluster`, `Cluster.*` | projecten met meerdere woningen |
 | `AantalReactiesOpPublicatie` | altijd `0` als je niet bent ingelogd |
 
+### Reactielimieten (kennisbank DAK, november 2026)
+
+Per moment maximaal 2 actuele reacties op sociale huur (Aanbodmodel), 2 op lotingwoningen en 4 op vrije
+sector; parkeerplaatsen onbeperkt. "Actueel" = reactietermijn loopt nog. Wie eerste kandidaat is en papieren
+moet inleveren, kan tijdelijk niet reageren (aanbiedingsblokkade). Een limiet per gemeente bestaat niet.
+
 ### Publicatieritme
 
 Bij de test was **147 van de 152** publicaties gepubliceerd om **00:01 Nederlandse tijd**, op werkdagen,

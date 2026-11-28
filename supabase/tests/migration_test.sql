@@ -221,4 +221,31 @@ do $$ begin
   assert (select cardinality(images) from listings where external_id = 'n1') = 2, 'galerij niet overschreven';
 end $$;
 
+-- ───── Actuele DAK-reacties ─────
+select ingest_listings('dak', '[
+  {"external_id":"r1","url":"u","city":"Amsterdam","rent_net":900,"area_m2":60,"allocation_model":"Vrije sector","deadline_at":"2999-01-01T00:00:00Z"},
+  {"external_id":"r2","url":"u","city":"Amsterdam","rent_net":950,"area_m2":60,"allocation_model":"Vrije sector","deadline_at":"2999-01-01T00:00:00Z"},
+  {"external_id":"r3","url":"u","city":"Amsterdam","rent_net":700,"area_m2":60,"allocation_model":"Aanbodmodel","deadline_at":"2999-01-01T00:00:00Z"}
+]'::jsonb, 'fp-r', false, now());
+do $$
+declare u uuid := '11111111-1111-1111-1111-111111111111';
+begin
+  update matches m set user_status = 'reacted'
+  from listings l where l.id = m.listing_id and m.user_id = u and l.external_id in ('r1', 'r2', 'r3');
+  assert dak_reaction_counts(u) = '{"Vrije sector": 2, "Aanbodmodel": 1}'::jsonb, 'telling per soort: ' || dak_reaction_counts(u)::text;
+  -- Termijn verlopen: telt niet meer mee.
+  update listings set deadline_at = now() - interval '1 minute' where external_id = 'r3';
+  assert dak_reaction_counts(u) = '{"Vrije sector": 2}'::jsonb, 'verlopen termijn telt niet';
+end $$;
+
+-- Melding voor een nieuwe DAK-woning bevat de telling.
+update matches set notified_at = now() where notified_at is null;
+select ingest_listings('dak', '[{"external_id":"r4","url":"u","city":"Amsterdam","rent_net":990,"area_m2":60,"allocation_model":"Vrije sector","deadline_at":"2999-01-01T00:00:00Z"}]'::jsonb, 'fp-r2', false, now());
+do $$
+declare r record;
+begin
+  select * into r from claim_notifications(10) c where c.user_id = '11111111-1111-1111-1111-111111111111' and c.listing ->> 'external_id' = 'r4';
+  assert r.dak_reactions ->> 'Vrije sector' = '2', 'telling in melding: ' || coalesce(r.dak_reactions::text, 'null');
+end $$;
+
 select 'ALLE TESTS GESLAAGD' as resultaat;

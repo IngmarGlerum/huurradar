@@ -1,5 +1,6 @@
 import { formatAmsterdam } from '../time.js';
 import type { NormalizedListing } from '../types.js';
+import { dakReactionLine } from '../dak-limits.js';
 import type { InlineButton } from './telegram.js';
 
 // Korte naam van de bron voor in berichten ("Nieuwe woning bij DAK", "Bekijk bij Vesteda").
@@ -50,8 +51,9 @@ export function formatMessage(listings: NormalizedListing[]): string {
 const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
 // Telegram: één bericht per woning, met knoppen.
-export function formatTelegram(l: NormalizedListing): string {
+export function formatTelegram(l: NormalizedListing, dakReactions?: Record<string, number> | null): string {
   const p = parts(l);
+  const reactions = dakReactionLine(l.allocation_model, dakReactions);
   return [
     `🏠 <b>Nieuwe woning bij ${escapeHtml(sourceName(l))}</b>`,
     '',
@@ -60,6 +62,7 @@ export function formatTelegram(l: NormalizedListing): string {
     p.facts ? escapeHtml(p.facts) : null,
     p.kind ? escapeHtml(p.kind) : null,
     p.deadline ? `⏰ ${escapeHtml(p.deadline)}` : null,
+    reactions ? `\n${escapeHtml(reactions)}` : null,
   ]
     .filter((x) => x !== null)
     .join('\n');

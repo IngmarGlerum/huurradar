@@ -100,6 +100,7 @@ describe('notifier', () => {
     match_id: matchId,
     user_id: user,
     telegram_chat_id: null,
+    dak_reactions: null,
     whatsapp_phone: `+3160000000${user}`,
     callmebot_apikey: `key-${user}`,
     listing: { ...listing(id), id: Number(id) },
@@ -136,6 +137,7 @@ describe('notifier via Telegram', () => {
     match_id: matchId,
     user_id: 'u1',
     telegram_chat_id: 42,
+    dak_reactions: null,
     whatsapp_phone: '+31600000000',
     callmebot_apikey: 'k',
     listing: { ...listing(id), id: Number(id) },
@@ -236,6 +238,24 @@ describe('enrichImages', () => {
     const db = fakeDb();
     await enrichImages(source(async () => ({ items: [], complete: true })), db);
     expect(db.listingsNeedingImages).not.toHaveBeenCalled();
+  });
+});
+
+describe('DAK-reacties in de melding', () => {
+  it('toont hoeveel reacties je in deze soort al hebt', () => {
+    const html = formatTelegram(listing('1', { allocation_model: 'Vrije sector' }), { 'Vrije sector': 3 });
+    expect(html).toContain('Je actuele DAK-reacties op vrije sector: 3 van 4');
+    expect(html).not.toContain('⚠️');
+  });
+
+  it('waarschuwt als je aan je maximum zit', () => {
+    const html = formatTelegram(listing('1', { allocation_model: 'Aanbodmodel' }), { Aanbodmodel: 2 });
+    expect(html).toContain('⚠️ Je actuele DAK-reacties op sociale huur: 2 van 2');
+  });
+
+  it('niets bij andere bronnen of zonder telling', () => {
+    expect(formatTelegram(listing('1'), null)).not.toContain('DAK-reacties');
+    expect(formatTelegram(listing('1', { allocation_model: 'Vrije sector' }))).not.toContain('DAK-reacties');
   });
 });
 
