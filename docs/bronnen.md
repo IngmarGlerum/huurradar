@@ -75,7 +75,7 @@ met een reactietermijn van meestal 7 dagen.
 - **Publicatie:** ongeveer de helft om 00:01, de rest overdag (08:00–19:00). Schema: rond middernacht elke
   minuut, overdag elke 3 minuten, 's nachts elk kwartier.
 - **Reactielimiet (kennisbank DAK Utrecht):** maximaal 2 reacties tegelijk, ongeacht de soort woning, zolang
-  de einddatum van de advertentie niet is bereikt. Huurradar telt dit nog niet mee.
+  de einddatum van de advertentie niet is bereikt. Huurradar telt dit per regio mee.
 - Middenhuur in Utrecht (gemeente, 2026): €932,93–€1.255,40, huisvestingsvergunning nodig bij nieuwbouw.
 
 ## Vesteda (`www.vesteda.com`)

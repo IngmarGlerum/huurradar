@@ -88,7 +88,7 @@ export function Matches({ userId }: { userId: string }) {
 
   const items = useMemo(() => group(rows ?? []), [rows]);
   const dakReactions = useMemo(() => countDakReactions(items), [items]);
-  const hasDak = items.some((i) => i.listing.source_id === 'dak');
+  const dakSources = useMemo(() => [...new Set(items.map((i) => i.listing.source_id))], [items]);
   const visible = items.filter((i) =>
     filter === 'all' ? true : filter === 'reacted' ? i.userStatus === 'reacted' : i.userStatus !== 'reacted',
   );
@@ -122,7 +122,7 @@ export function Matches({ userId }: { userId: string }) {
 
   return (
     <Stack gap={4}>
-      {hasDak && <DakReactionsSummary reactions={dakReactions} />}
+      <DakReactionsSummary reactions={dakReactions} sources={dakSources} />
       {error && (
         <Alert.Root status="error">
           <Alert.Indicator />

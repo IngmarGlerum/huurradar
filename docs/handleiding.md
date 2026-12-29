@@ -15,7 +15,8 @@ Eenmalig, in deze volgorde. Reken op een half uur tot een uur.
    , [`supabase/migrations/20261101010000_vanderlinden_vbt.sql`](../supabase/migrations/20261101010000_vanderlinden_vbt.sql)
    , [`supabase/migrations/20261103000000_images.sql`](../supabase/migrations/20261103000000_images.sql)
    , [`supabase/migrations/20261128000000_dak_reactions.sql`](../supabase/migrations/20261128000000_dak_reactions.sql)
-   en [`supabase/migrations/20261229000000_utrecht.sql`](../supabase/migrations/20261229000000_utrecht.sql).
+   , [`supabase/migrations/20261229000000_utrecht.sql`](../supabase/migrations/20261229000000_utrecht.sql)
+   en [`supabase/migrations/20261229010000_dak_reactions_per_region.sql`](../supabase/migrations/20261229010000_dak_reactions_per_region.sql).
    Elke migration voer je één keer uit, in volgorde van de datum in de bestandsnaam.
 4. **Authentication → Sign In / Providers**: zet **Allow new users to sign up** uit. Alleen mensen die
    je uitnodigt kunnen dan inloggen.
@@ -133,8 +134,8 @@ Zet daarna het adres van de site in Supabase bij **Site URL** en **Redirect URLs
   ("staat niet meer online"). Na de reactietermijn: "reactietermijn verlopen".
 - Een nieuw of gewijzigd zoekprofiel toont de woningen die nu al online staan, zonder melding.
 - Parkeerplaatsen worden nooit gematcht.
-- DAK staat maximaal 2 actuele reacties op sociale huur, 2 op loting en 4 op vrije sector toe (zolang de
-  reactietermijn loopt). Huurradar telt de DAK-woningen die je als "Gereageerd" markeert, toont dat boven de
+- DAK Amsterdam staat maximaal 2 actuele reacties op sociale huur, 2 op loting en 4 op vrije sector toe, DAK
+  Utrecht 2 tegelijk voor alle woningen samen (zolang de reactietermijn loopt). Huurradar telt de DAK-woningen die je als "Gereageerd" markeert, toont dat boven de
   woningenlijst en in de Telegram-melding, en waarschuwt als een soort vol zit. Reacties die je alleen op DAK
   zelf plaatst, ziet huurradar niet.
 

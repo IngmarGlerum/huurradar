@@ -242,20 +242,28 @@ describe('enrichImages', () => {
 });
 
 describe('DAK-reacties in de melding', () => {
-  it('toont hoeveel reacties je in deze soort al hebt', () => {
-    const html = formatTelegram(listing('1', { allocation_model: 'Vrije sector' }), { 'Vrije sector': 3 });
-    expect(html).toContain('Je actuele DAK-reacties op vrije sector: 3 van 4');
+  const dak = (model: string, source = 'dak') => ({ ...listing('1', { allocation_model: model }), source_id: source });
+
+  it('Amsterdam: per soort woning', () => {
+    const html = formatTelegram(dak('Vrije sector'), { 'Vrije sector': 3, Aanbodmodel: 2 });
+    expect(html).toContain('Je actuele reacties op DAK (vrije sector): 3 van 4');
     expect(html).not.toContain('⚠️');
   });
 
-  it('waarschuwt als je aan je maximum zit', () => {
-    const html = formatTelegram(listing('1', { allocation_model: 'Aanbodmodel' }), { Aanbodmodel: 2 });
-    expect(html).toContain('⚠️ Je actuele DAK-reacties op sociale huur: 2 van 2');
+  it('Amsterdam: waarschuwt als de soort vol zit', () => {
+    expect(formatTelegram(dak('Aanbodmodel'), { Aanbodmodel: 2 })).toContain('⚠️ Je actuele reacties op DAK (sociale huur): 2 van 2');
+  });
+
+  it('Utrecht: alle soorten samen, maximaal 2', () => {
+    const html = formatTelegram(dak('Vrije sector', 'dak-utrecht'), { Aanbodmodel: 1, Lotingmodel: 1 });
+    expect(html).toContain('⚠️ Je actuele reacties op DAK Utrecht: 2 van 2');
+    expect(formatTelegram(dak('Aanbodmodel', 'dak-utrecht'), { Lotingmodel: 1 })).toContain('📊 Je actuele reacties op DAK Utrecht: 1 van 2');
   });
 
   it('niets bij andere bronnen of zonder telling', () => {
-    expect(formatTelegram(listing('1'), null)).not.toContain('DAK-reacties');
-    expect(formatTelegram(listing('1', { allocation_model: 'Vrije sector' }))).not.toContain('DAK-reacties');
+    expect(formatTelegram(listing('1'), null)).not.toContain('actuele reacties');
+    expect(formatTelegram({ ...listing('1'), source_id: 'vesteda' } as never, { Aanbodmodel: 2 })).not.toContain('actuele reacties');
+    expect(formatTelegram(dak('Vrije sector'))).not.toContain('actuele reacties');
   });
 });
 

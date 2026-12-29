@@ -56,7 +56,7 @@ const escapeHtml = (s: string) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;')
 // Telegram: één bericht per woning, met knoppen.
 export function formatTelegram(l: NormalizedListing, dakReactions?: Record<string, number> | null): string {
   const p = parts(l);
-  const reactions = dakReactionLine(l.allocation_model, dakReactions);
+  const reactions = dakReactionLine((l as { source_id?: string }).source_id, l.allocation_model, dakReactions);
   return [
     `🏠 <b>Nieuwe woning bij ${escapeHtml(sourceName(l))}</b>`,
     '',
