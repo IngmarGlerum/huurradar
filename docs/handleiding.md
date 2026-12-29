@@ -14,7 +14,8 @@ Eenmalig, in deze volgorde. Reken op een half uur tot een uur.
    , [`supabase/migrations/20261101000000_quiet_first_run.sql`](../supabase/migrations/20261101000000_quiet_first_run.sql)
    , [`supabase/migrations/20261101010000_vanderlinden_vbt.sql`](../supabase/migrations/20261101010000_vanderlinden_vbt.sql)
    , [`supabase/migrations/20261103000000_images.sql`](../supabase/migrations/20261103000000_images.sql)
-   en [`supabase/migrations/20261128000000_dak_reactions.sql`](../supabase/migrations/20261128000000_dak_reactions.sql).
+   , [`supabase/migrations/20261128000000_dak_reactions.sql`](../supabase/migrations/20261128000000_dak_reactions.sql)
+   en [`supabase/migrations/20261229000000_utrecht.sql`](../supabase/migrations/20261229000000_utrecht.sql).
    Elke migration voer je één keer uit, in volgorde van de datum in de bestandsnaam.
 4. **Authentication → Sign In / Providers**: zet **Allow new users to sign up** uit. Alleen mensen die
    je uitnodigt kunnen dan inloggen.

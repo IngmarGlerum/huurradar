@@ -11,7 +11,7 @@ import { daytimeNextDelay, HTML_HEADERS, sleep, splitAddress } from './common.js
 
 const BASE = 'https://ikwilhuren.nu';
 // Standaardstraal van de site voor "Gemeente Amsterdam" is 10 km.
-const LIST_URL = (page: number) => `${BASE}/aanbod/amsterdam/?sort=aanbodDESC&page=${page}`;
+const LIST_URL = (city: string, page: number) => `${BASE}/aanbod/${city}/?sort=aanbodDESC&page=${page}`;
 const FULL_SWEEP_MS = 6 * 60 * 60_000;
 const MAX_PAGES = 60;
 const PAGE_PAUSE_MS = 1_500;
@@ -104,12 +104,17 @@ export function parseMvgmImages(html: string): string[] {
 // Alleen woningen met de status "Te huur" tellen als beschikbaar.
 const isForRent = (c: MvgmCard) => /^te huur$/i.test(c.status);
 
-export function createMvgmSource(fetchImpl: typeof fetch = fetch, now: () => number = Date.now): Source {
+// city: het stuk van de URL na /aanbod/ ("amsterdam", "utrecht"); de site zoekt in een straal van 10 km.
+export function createMvgmSource(
+  fetchImpl: typeof fetch = fetch,
+  now: () => number = Date.now,
+  opts: { id: string; name: string; city: string } = { id: 'mvgm', name: 'MVGM', city: 'amsterdam' },
+): Source {
   let known = new Map<string, NormalizedListing>();
   let lastFullSweep = 0;
 
   async function page(n: number) {
-    const res = await fetchImpl(LIST_URL(n), { headers: HTML_HEADERS, signal: AbortSignal.timeout(30_000) });
+    const res = await fetchImpl(LIST_URL(opts.city, n), { headers: HTML_HEADERS, signal: AbortSignal.timeout(30_000) });
     if (!res.ok) throw new Error(`MVGM: HTTP ${res.status} op pagina ${n}`);
     const parsed = parseMvgmPage(await res.text());
     if (n === 1 && parsed.cards.length === 0) throw new Error('MVGM: geen woningen gevonden op pagina 1');
@@ -132,8 +137,8 @@ export function createMvgmSource(fetchImpl: typeof fetch = fetch, now: () => num
   }
 
   return {
-    id: 'mvgm',
-    name: 'MVGM',
+    id: opts.id,
+    name: opts.name,
     nextDelay: daytimeNextDelay,
     async fetchImages(url) {
       const res = await fetchImpl(url, { headers: HTML_HEADERS, signal: AbortSignal.timeout(30_000) });

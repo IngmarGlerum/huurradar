@@ -4,7 +4,7 @@ Huurwoningzoeker voor mezelf en twee vrienden. Verzamelt het aanbod van meerdere
 ieders zoekprofiel en stuurt direct een melding (Telegram, of WhatsApp via CallMeBot) zodra
 er een nieuwe passende woning online komt. Wie als eerste reageert, maakt vaak de meeste kans.
 
-Eerste focus: **middenhuur en sociale huur in Amsterdam**.
+Regio's: **Amsterdam** en **Utrecht** (middenhuur en sociale huur).
 
 ## Architectuur
 
@@ -28,6 +28,7 @@ worker (Node, Google Cloud VM)        Supabase (Postgres, auth, realtime)       
       Installeren: zie [docs/handleiding.md](docs/handleiding.md)
 - [x] Web-app online (Vercel)
 - [x] Vesteda, MVGM (ikwilhuren.nu), Van der Linden en VB&T
+- [x] Regio Utrecht: DAK Utrecht, Vesteda en MVGM rond Utrecht (VB&T is landelijk)
 - [ ] Meer beleggers en verhuurmakelaars (zie [docs/bronnen.md](docs/bronnen.md))
 - [ ] Automatisch reageren
 

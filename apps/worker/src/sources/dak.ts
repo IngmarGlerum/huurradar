@@ -1,13 +1,24 @@
-// Amsterdam DAK (amsterdam.mijndak.nl), voorheen WoningNet Stadsregio Amsterdam.
+// DAK (mijndak.nl), voorheen WoningNet: één systeem met een site per regio (Amsterdam, Utrecht, ...).
 // Zie docs/bronnen.md voor hoe deze API werkt en waarom de request er zo uitziet.
 
 import { z } from 'zod';
 import requestTemplate from './dak-aanbod-request.json' with { type: 'json' };
 import { amsterdamMinuteOfDay, jitter } from '../time.js';
 import { SourceChangedError, type FetchResult, type NormalizedListing, type Source } from '../types.js';
+import { daytimeNextDelay } from './common.js';
 
-const BASE = 'https://amsterdam.mijndak.nl';
-const AANBOD_URL = `${BASE}/screenservices/DAKWP/Overzicht/Woningaanbod/DataActionHaalUitgelogdAanbod`;
+export interface DakRegion {
+  id: string; // bron-id in de database
+  name: string;
+  base: string;
+  // Regio ("samenwerkingsverband") in de clientvariabelen; met de verkeerde waarde komt er een lege lijst terug.
+  swvId: string;
+  swvCode: string;
+  swvName: string;
+  nextDelay(now: Date): number;
+}
+
+const AANBOD_PATH = '/screenservices/DAKWP/Overzicht/Woningaanbod/DataActionHaalUitgelogdAanbod';
 // Publieke, vaste CSRF-waarde van OutSystems voor niet-ingelogde bezoekers.
 const ANONYMOUS_CSRF = 'T6C+9iB49TLra4jEsMeSckDMNhQ=';
 const HEADERS = {
@@ -15,15 +26,43 @@ const HEADERS = {
   'Accept-Language': 'nl-NL,nl;q=0.9',
 };
 
-// DAK publiceert vrijwel alles om 00:01. Rond middernacht elke minuut, verder elke 10 minuten.
+// DAK Amsterdam publiceert vrijwel alles om 00:01. Rond middernacht elke minuut, verder elke 10 minuten.
 const PEAK_START = 23 * 60 + 58;
 const PEAK_END = 20;
+const isPeak = (now: Date) => {
+  const m = amsterdamMinuteOfDay(now);
+  return m >= PEAK_START || m < PEAK_END;
+};
 
 export function dakNextDelay(now: Date): number {
-  const m = amsterdamMinuteOfDay(now);
-  const peak = m >= PEAK_START || m < PEAK_END;
-  return peak ? jitter(60_000, 0.1) : jitter(10 * 60_000, 0.1);
+  return isPeak(now) ? jitter(60_000, 0.1) : jitter(10 * 60_000, 0.1);
 }
+
+// DAK Utrecht publiceert ongeveer de helft om 00:01 en de rest overdag (08:00–19:00):
+// rond middernacht elke minuut, overdag elke 3 minuten, 's nachts elk kwartier.
+export function dakUtrechtNextDelay(now: Date): number {
+  return isPeak(now) ? jitter(60_000, 0.1) : daytimeNextDelay(now);
+}
+
+export const DAK_AMSTERDAM: DakRegion = {
+  id: 'dak',
+  name: 'Amsterdam DAK',
+  base: 'https://amsterdam.mijndak.nl',
+  swvId: '2',
+  swvCode: 'SRA',
+  swvName: 'Stadsregio Amsterdam',
+  nextDelay: dakNextDelay,
+};
+
+export const DAK_UTRECHT: DakRegion = {
+  id: 'dak-utrecht',
+  name: 'DAK Utrecht',
+  base: 'https://utrecht.mijndak.nl',
+  swvId: '1',
+  swvCode: 'UTR',
+  swvName: 'Regio Utrecht',
+  nextDelay: dakUtrechtNextDelay,
+};
 
 // Getallen komen als string ("713.02"); "0.0" met Bekend=false betekent onbekend.
 const num = z.union([z.string(), z.number()]).transform((v) => Number(v));
@@ -93,11 +132,11 @@ type Publicatie = z.infer<typeof publicatieSchema>;
 
 const orNull = <T>(v: T | '' | 0): T | null => (v === '' || v === 0 ? null : v);
 
-export function detailUrl(id: string): string {
-  return `${BASE}/HuisDetails?PublicatieId=${encodeURIComponent(id)}`;
+export function detailUrl(id: string, base = DAK_AMSTERDAM.base): string {
+  return `${base}/HuisDetails?PublicatieId=${encodeURIComponent(id)}`;
 }
 
-export function normalizePublicatie(p: Publicatie, raw: unknown): NormalizedListing {
+export function normalizePublicatie(p: Publicatie, raw: unknown, base = DAK_AMSTERDAM.base): NormalizedListing {
   const a = p.Adres;
   const e = p.Eenheid;
   const c = p.Cluster;
@@ -108,7 +147,7 @@ export function normalizePublicatie(p: Publicatie, raw: unknown): NormalizedList
 
   return {
     external_id: p.Id,
-    url: detailUrl(p.Id),
+    url: detailUrl(p.Id, base),
     street: orNull(a.Straatnaam) ?? (p.IsCluster ? orNull(c.Naam) : null),
     house_number: houseNumber,
     postcode: orNull(a.Postcode),
@@ -137,7 +176,7 @@ export function normalizePublicatie(p: Publicatie, raw: unknown): NormalizedList
 
 // Zet de ruwe API-respons om naar woningen. Gooit een fout bij een lege of onbegrijpelijke lijst,
 // zodat een kapotte adapter nooit "alles is weg" betekent.
-export function parseAanbod(json: unknown): NormalizedListing[] {
+export function parseAanbod(json: unknown, base = DAK_AMSTERDAM.base): NormalizedListing[] {
   const res = responseSchema.parse(json);
   if (res.versionInfo.hasApiVersionChanged) {
     throw new SourceChangedError('DAK: API-versie gewijzigd, adapter bijwerken (apiVersion in dak.ts)');
@@ -148,14 +187,14 @@ export function parseAanbod(json: unknown): NormalizedListing[] {
   }
   const list = res.data?.PublicatieLijst?.List ?? [];
   if (list.length === 0) throw new Error('DAK: lege lijst ontvangen');
-  return list.map((raw) => normalizePublicatie(publicatieSchema.parse(raw), raw));
+  return list.map((raw) => normalizePublicatie(publicatieSchema.parse(raw), raw, base));
 }
 
-export function createDakSource(fetchImpl: typeof fetch = fetch): Source {
+export function createDakSource(fetchImpl: typeof fetch = fetch, region: DakRegion = DAK_AMSTERDAM): Source {
   let moduleVersion: string | null = null;
 
   async function loadModuleVersion(): Promise<string> {
-    const res = await fetchImpl(`${BASE}/moduleservices/moduleinfo`, { headers: HEADERS });
+    const res = await fetchImpl(`${region.base}/moduleservices/moduleinfo`, { headers: HEADERS });
     if (!res.ok) throw new Error(`DAK: moduleinfo HTTP ${res.status}`);
     const json = (await res.json()) as { manifest?: { versionToken?: string } };
     const token = json.manifest?.versionToken;
@@ -166,7 +205,12 @@ export function createDakSource(fetchImpl: typeof fetch = fetch): Source {
   async function request(version: string): Promise<unknown> {
     const body = structuredClone(requestTemplate);
     body.versionInfo.moduleVersion = version;
-    const res = await fetchImpl(AANBOD_URL, {
+    Object.assign(body.clientVariables, {
+      SamenwerkingsverbandId: region.swvId,
+      SamenwerkingsverbandCode: region.swvCode,
+      SamenwerkingsverbandNaam: region.swvName,
+    });
+    const res = await fetchImpl(`${region.base}${AANBOD_PATH}`, {
       method: 'POST',
       headers: { ...HEADERS, 'Content-Type': 'application/json; charset=UTF-8', 'X-CSRFToken': ANONYMOUS_CSRF },
       body: JSON.stringify(body),
@@ -177,9 +221,9 @@ export function createDakSource(fetchImpl: typeof fetch = fetch): Source {
   }
 
   return {
-    id: 'dak',
-    name: 'Amsterdam DAK',
-    nextDelay: dakNextDelay,
+    id: region.id,
+    name: region.name,
+    nextDelay: region.nextDelay,
     async fetchAll(): Promise<FetchResult> {
       moduleVersion ??= await loadModuleVersion();
       let json = await request(moduleVersion);
@@ -188,7 +232,7 @@ export function createDakSource(fetchImpl: typeof fetch = fetch): Source {
         moduleVersion = await loadModuleVersion();
         json = await request(moduleVersion);
       }
-      return { items: parseAanbod(json), complete: true };
+      return { items: parseAanbod(json, region.base), complete: true };
     },
   };
 }

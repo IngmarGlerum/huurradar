@@ -10,6 +10,9 @@ const SOURCE_NAMES: Record<string, string> = {
   mvgm: 'MVGM',
   vanderlinden: 'Van der Linden',
   vbt: 'VB&T',
+  'dak-utrecht': 'DAK Utrecht',
+  'vesteda-utrecht': 'Vesteda',
+  'mvgm-utrecht': 'MVGM',
 };
 export const sourceName = (l: NormalizedListing & { source_id?: string }) =>
   SOURCE_NAMES[l.source_id ?? ''] ?? l.landlord ?? 'huurradar';

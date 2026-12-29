@@ -7,11 +7,11 @@ import { sendWhatsApp } from './notify/callmebot.js';
 import { createNotifier } from './notify/notifier.js';
 import { createTelegram } from './notify/telegram.js';
 import { enrichImages, runSource, type Alert } from './runner.js';
-import { createDakSource } from './sources/dak.js';
+import { createDakSource, DAK_UTRECHT } from './sources/dak.js';
 import { createMvgmSource } from './sources/mvgm.js';
 import { createVanderLindenSource } from './sources/vanderlinden.js';
 import { createVbtSource } from './sources/vbt.js';
-import { createVestedaSource } from './sources/vesteda.js';
+import { createVestedaSource, VESTEDA_UTRECHT } from './sources/vesteda.js';
 import type { Source } from './types.js';
 
 const config = loadConfig();
@@ -27,6 +27,10 @@ const sources: Source[] = [
   createMvgmSource(),
   createVanderLindenSource(),
   createVbtSource(),
+  // Regio Utrecht. VB&T is een landelijke lijst en dekt Utrecht al.
+  createDakSource(fetch, DAK_UTRECHT),
+  createVestedaSource(fetch, VESTEDA_UTRECHT),
+  createMvgmSource(fetch, Date.now, { id: 'mvgm-utrecht', name: 'MVGM Utrecht', city: 'utrecht' }),
 ].filter((s) => !config.disabledSources.includes(s.id));
 const once = process.argv.includes('--once');
 

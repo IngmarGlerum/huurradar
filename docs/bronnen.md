@@ -62,6 +62,22 @@ met een reactietermijn van meestal 7 dagen.
   en **reactietijd**, en worden de eerste tien uitgenodigd. Dus: om 00:01 een melding sturen telt.
 - **Schema:** elke minuut tussen 00:00 en 00:15, verder elk uur.
 
+## DAK regio Utrecht (`utrecht.mijndak.nl`)
+
+**Hetzelfde systeem als DAK Amsterdam**; dezelfde adapter met `SamenwerkingsverbandId` `"1"`, code `UTR`
+(naam "Regio Utrecht").
+
+- Bij de test (dec 2026): 63 woningen in één verzoek, 55 Aanbodmodel, 5 Lotingmodel, 3 Vrije sector.
+  Plaatsen o.a. Utrecht, Vianen, Zeist, Houten, Oudewater. Verhuurders o.a. BO-EX, Woonin, LEKSTEDEwonen,
+  Portaal, Woongroen, De Woningraat, SSH.
+- **Middenhuur staat uit** op DAK Utrecht (`IsMiddenhuurActief: false`); de 3 vrije-sectorwoningen kostten
+  €1.263 en meer.
+- **Publicatie:** ongeveer de helft om 00:01, de rest overdag (08:00–19:00). Schema: rond middernacht elke
+  minuut, overdag elke 3 minuten, 's nachts elk kwartier.
+- **Reactielimiet (kennisbank DAK Utrecht):** maximaal 2 reacties tegelijk, ongeacht de soort woning, zolang
+  de einddatum van de advertentie niet is bereikt. Huurradar telt dit nog niet mee.
+- Middenhuur in Utrecht (gemeente, 2026): €932,93–€1.255,40, huisvestingsvergunning nodig bij nieuwbouw.
+
 ## Vesteda (`www.vesteda.com`)
 
 **Bereikbaar, open JSON-API, geen inlog.** Grootste woningbelegger van Nederland.
@@ -82,6 +98,10 @@ Content-Type: application/json
 - Bij de test (okt 2026): 89 woningen binnen 10 km, waarvan 27 te huur; 3 daarvan tot €1.250.
 
 ## MVGM (`ikwilhuren.nu`)
+
+Ook voor Utrecht: `/aanbod/utrecht/` (bij de test 140 woningen, 38 te huur; 1 tot €1.250). Vesteda rond
+Utrecht (straal 15 km): 10 te huur, geen tot €1.500. VB&T: 13 in de regio Utrecht, 2 tot €1.500.
+
 
 **Bereikbaar, gewone HTML.** Grote vastgoedbeheerder, verhuurt voor meerdere beleggers.
 

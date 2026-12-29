@@ -17,6 +17,9 @@ const SOURCE_NAMES: Record<string, string> = {
   mvgm: 'MVGM',
   vanderlinden: 'Van der Linden',
   vbt: 'VB&T',
+  'dak-utrecht': 'DAK Utrecht',
+  'vesteda-utrecht': 'Vesteda',
+  'mvgm-utrecht': 'MVGM',
 };
 
 const UNAVAILABLE_TEXT: Record<Exclude<Listing['status'], 'active'>, string> = {

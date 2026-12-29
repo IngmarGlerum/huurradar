@@ -170,3 +170,52 @@ describe('foto\'s', () => {
     expect(images[5]).toMatch(/\/5_ottho-heldringstraat-3$/);
   });
 });
+
+import dakUtrechtFixture from './fixtures/dak-utrecht-aanbod.json' with { type: 'json' };
+import { createDakSource, DAK_UTRECHT, dakUtrechtNextDelay, parseAanbod } from '../src/sources/dak.js';
+import { VESTEDA_UTRECHT, createVestedaSource } from '../src/sources/vesteda.js';
+
+describe('regio Utrecht', () => {
+  it('leest een echte DAK-Utrecht-respons met links naar utrecht.mijndak.nl', () => {
+    const items = parseAanbod(dakUtrechtFixture, DAK_UTRECHT.base);
+    expect(items).toHaveLength(4);
+    for (const i of items) expect(i.url).toMatch(/^https:\/\/utrecht\.mijndak\.nl\/HuisDetails\?PublicatieId=\d+$/);
+    expect(new Set(items.map((i) => i.allocation_model))).toEqual(new Set(['Aanbodmodel', 'Lotingmodel', 'Vrije sector']));
+  });
+
+  it('stuurt het regio-ID van Utrecht mee naar de Utrecht-site', async () => {
+    const calls: { url: string; body?: { clientVariables: Record<string, string> } }[] = [];
+    const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
+      calls.push({ url: String(url), body: init?.body ? JSON.parse(String(init.body)) : undefined });
+      if (String(url).includes('moduleinfo')) return Response.json({ manifest: { versionToken: 'v' } });
+      return Response.json(dakUtrechtFixture);
+    }) as typeof fetch;
+    const source = createDakSource(fakeFetch, DAK_UTRECHT);
+    expect(source.id).toBe('dak-utrecht');
+    await source.fetchAll();
+    expect(calls.every((c) => c.url.startsWith('https://utrecht.mijndak.nl/'))).toBe(true);
+    expect(calls[1]!.body!.clientVariables).toMatchObject({ SamenwerkingsverbandId: '1', SamenwerkingsverbandCode: 'UTR' });
+  });
+
+  it('checkt DAK Utrecht overdag vaak, want daar komt ook overdag aanbod bij', () => {
+    expect(dakUtrechtNextDelay(new Date('2026-12-01T16:00:00Z'))).toBeLessThanOrEqual(3 * 60_000 * 1.15); // 17:00
+    expect(dakUtrechtNextDelay(new Date('2026-12-01T23:05:00Z'))).toBeLessThanOrEqual(66_000); // 00:05
+  });
+
+  it('Vesteda en MVGM zoeken rond Utrecht', async () => {
+    const urls: string[] = [];
+    const bodies: { place: string }[] = [];
+    const fakeFetch = (async (url: string | URL, init?: RequestInit) => {
+      urls.push(String(url));
+      if (init?.body) bodies.push(JSON.parse(String(init.body)));
+      return String(url).includes('vesteda') ? Response.json(vestedaFixture) : new Response(mvgmHtml);
+    }) as typeof fetch;
+    const v = createVestedaSource(fakeFetch, VESTEDA_UTRECHT);
+    expect(v.id).toBe('vesteda-utrecht');
+    await v.fetchAll();
+    expect(bodies[0]!.place).toBe('Utrecht');
+    const m = createMvgmSource(fakeFetch, () => 0, { id: 'mvgm-utrecht', name: 'MVGM Utrecht', city: 'utrecht' });
+    await m.fetchAll().catch(() => {});
+    expect(urls.some((u) => u.startsWith('https://ikwilhuren.nu/aanbod/utrecht/'))).toBe(true);
+  }, 120_000);
+});

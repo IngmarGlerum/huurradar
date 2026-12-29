@@ -8,20 +8,31 @@ import { daytimeNextDelay, HEADERS, HTML_HEADERS } from './common.js';
 const BASE = 'https://www.vesteda.com';
 const SEARCH_URL = `${BASE}/api/units/search/facet`;
 
-// Midden van Amsterdam, straal 15 km: Amsterdam, Amstelveen, Diemen e.o.
-const SEARCH_BODY = {
+export interface VestedaArea {
+  id: string;
+  name: string;
+  place: string;
+  lat: number;
+  lng: number;
+}
+
+// Midden van de stad, straal 15 km.
+export const VESTEDA_AMSTERDAM: VestedaArea = { id: 'vesteda', name: 'Vesteda', place: 'Amsterdam', lat: 52.3675734, lng: 4.9041389 };
+export const VESTEDA_UTRECHT: VestedaArea = { id: 'vesteda-utrecht', name: 'Vesteda Utrecht', place: 'Utrecht', lat: 52.0907374, lng: 5.1214201 };
+
+const searchBody = (a: VestedaArea) => ({
   filters: [0],
-  latitude: 52.3675734,
-  longitude: 4.9041389,
-  place: 'Amsterdam',
-  placeObject: { placeType: '1', name: 'Amsterdam', latitude: '52.3675734', longitude: '4.9041389' },
+  latitude: a.lat,
+  longitude: a.lng,
+  place: a.place,
+  placeObject: { placeType: '1', name: a.place, latitude: String(a.lat), longitude: String(a.lng) },
   placeType: 1,
   radius: 15,
   sorting: 0,
   priceFrom: 0,
   priceTo: 9999,
   language: 'nl',
-};
+});
 
 // Uit de JavaScript van vesteda.com: UnitStatus { ForRent: 1, Rented: 2, RentedWithReservation: 3, Reserved: 4 }.
 const FOR_RENT = 1;
@@ -107,10 +118,10 @@ export function parseVestedaImages(html: string): string[] {
   return images;
 }
 
-export function createVestedaSource(fetchImpl: typeof fetch = fetch): Source {
+export function createVestedaSource(fetchImpl: typeof fetch = fetch, area: VestedaArea = VESTEDA_AMSTERDAM): Source {
   return {
-    id: 'vesteda',
-    name: 'Vesteda',
+    id: area.id,
+    name: area.name,
     nextDelay: daytimeNextDelay,
     async fetchImages(url) {
       const res = await fetchImpl(url, { headers: HTML_HEADERS, signal: AbortSignal.timeout(30_000) });
@@ -121,7 +132,7 @@ export function createVestedaSource(fetchImpl: typeof fetch = fetch): Source {
       const res = await fetchImpl(SEARCH_URL, {
         method: 'POST',
         headers: { ...HEADERS, 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(SEARCH_BODY),
+        body: JSON.stringify(searchBody(area)),
         signal: AbortSignal.timeout(30_000),
       });
       if (!res.ok) throw new Error(`Vesteda: HTTP ${res.status}`);
